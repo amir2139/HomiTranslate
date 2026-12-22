@@ -1,0 +1,58 @@
+# GitHub Actions CI workflow (template).
+# To enable it on GitHub, copy this file to .github/workflows/ci.yml and push with a token
+# that has the "workflow" scope, for example:  gh auth refresh -h github.com -s workflow
+name: CI
+
+on:
+  push:
+    branches: [main, master, "feat/**"]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+        env:
+          PYTHONIOENCODING: utf-8
+
+      - name: Check CLI starts
+        run: python homitranslate.py --help
+
+  ui-syntax:
+    name: UI syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax check all UI scripts
+        run: |
+          for f in htcore/ui/*.js; do
+            node --check "$f"
+          done
+
+      - name: Ensure no external assets or inline scripts
+        run: |
+          ! grep -nE '<script[^>]*>[^<]' htcore/ui/index.html
+          ! grep -nE 'https?://' htcore/ui/index.html
+          ! grep -nE 'src="https?://' htcore/ui/*.js

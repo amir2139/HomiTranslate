@@ -52,18 +52,21 @@ tests before moving on.
 - Single-page RTL-first UI split into `core.js`, `pages-home.js`, `pages-editor.js`, `pages-qa.js`,
   `pages-tools.js`, `pages-system.js`, `app.js`.
 - Real-browser smoke test of all routes with zero console errors; real screenshots captured.
-- **Acceptance:** 6 end-to-end server tests; 83 total tests passing; UI route smoke test. ✅
+- **Acceptance:** 6 end-to-end server tests; full suite passing (84 tests after the exe/paths addition); UI route smoke test. ✅
 
 ### M4 — Documentation, community files, CI (done)
 
 - `docs/OPEN_SOURCE_RESEARCH.md` (24 projects), `ARCHITECTURE.md`, `SECURITY_MODEL.md`,
   `FEATURE_MATRIX.md`, `IMPLEMENTATION_ROADMAP.md`, `IMPLEMENTATION_PROGRESS.md`.
 - Bilingual README, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`.
-- Issue/PR templates and GitHub Actions CI (tests on Windows/Linux, Python 3.9 and 3.12, JS
-  syntax and external-asset checks).
+- Issue/PR templates and a GitHub Actions CI workflow template at `docs/github-actions-ci.yml`
+  (tests on Windows/Linux, Python 3.9 and 3.12, JS syntax and external-asset checks). It is not
+  active yet: enabling it needs a push of `.github/workflows/ci.yml` with a token that has the
+  `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - Automated static UI smoke test (`tests/test_studio_ui.py`).
 - Updated `config.example.json`.
-- **Acceptance:** docs reviewed for honesty; CI workflow valid YAML. ✅
+- **Acceptance:** docs reviewed for honesty; CI workflow template is valid YAML; activation pending
+  workflow-scoped GitHub auth. ⏳
 
 ### M5 — Real-world validation (next, planned)
 

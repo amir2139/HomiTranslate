@@ -52,7 +52,8 @@ Persian/font/OCR studios, Android inspection, patch tooling and documentation.
   `.homitranslate` next to the exe while loading UI assets from the bundle.
 - **Source launcher**: `Start-HomiTranslate.bat` (double-click, checks Python and working folder).
 - **Community/CI**: `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`,
-  issue/PR templates, GitHub Actions CI workflow.
+  issue/PR templates, GitHub Actions CI workflow template (`docs/github-actions-ci.yml`; enable by
+  copying it to `.github/workflows/ci.yml` and pushing with a token that has the `workflow` scope).
 - **Tests**: 84 automated tests (`tests/test_studio_core.py`, `tests/test_studio_tools.py`,
   `tests/test_studio_server.py`, `tests/test_studio_ui.py` plus legacy suites).
 
