@@ -73,11 +73,14 @@ tests before moving on.
 - Real Tesseract Persian OCR evaluation and cleanup workflow.
 - **Acceptance:** documented evaluation report with real outputs and known failure modes.
 
-### M6 — Packaging and distribution (planned)
+### M6 — Packaging and distribution (in progress)
 
-- Portable Windows launcher / installer (optional, no bundled models or tools).
-- First-run setup guide and sample project.
-- **Acceptance:** clean-machine test on Windows 10/11 with Python 3.9+.
+- ✅ One-file Windows executable (`HomiTranslate.exe`) built with PyInstaller from
+  `HomiTranslate.spec` (unsigned, no bundled models or tools); `Start-HomiTranslate.bat` for source.
+- ✅ Run/troubleshooting guide (`docs/RUNNING_GUIDE.md`).
+- ⏳ Optional installer and code signing (unsigned exe triggers SmartScreen).
+- ⏳ First-run sample project; clean-machine test on a fresh Windows 10/11 VM.
+- **Acceptance:** clean-machine test on Windows 10/11, both with the exe and with Python 3.9+.
 
 ### M7 — Binary engine formats (planned, research)
 

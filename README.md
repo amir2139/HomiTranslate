@@ -41,7 +41,11 @@
 
 ## نصب و اجرا
 
-فقط پایتون ۳.۹ یا بالاتر لازم است.
+سه راه برای اجرا وجود دارد. راهنمای کامل قدم‌به‌قدم و رفع خطاهای ویندوز: [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md)
+
+1. **فایل `HomiTranslate.exe` (ساده‌ترین، بدون نیاز به پایتون یا Git)** — از [آخرین Release](https://github.com/amir2139/HomiTranslate/releases/latest) دانلود کنید، در یک پوشه‌ی قابل‌نوشتن مثل `D:\HomiTranslate` بگذارید و دوبار کلیک کنید. پنجره‌ی Console باز می‌شود و مرورگر روی `http://127.0.0.1:8765/` باز می‌شود. تا وقتی از برنامه استفاده می‌کنید Console را باز نگه دارید و برای بستن آن را ببندید یا `Ctrl+C` بزنید. exe بدون امضای دیجیتال است؛ SmartScreen ممکن است `More info` → `Run anyway` بپرسد. تنظیمات و پروژه‌ها کنار خود exe ذخیره می‌شوند.
+2. **دانلود ZIP (بدون Git)** — در GitHub روی **Code → Download ZIP** بزنید، استخراج کنید، Python 3.9+ را از python.org با تیک **Add python.exe to PATH** نصب کنید و روی `Start-HomiTranslate.bat` دوبار کلیک کنید (یا در همان پوشه `python homitranslate.py serve` یا `py -3 homitranslate.py serve` را اجرا کنید).
+3. **Git clone** — اگر Git دارید:
 
 ```bash
 git clone https://github.com/amir2139/HomiTranslate.git
@@ -50,6 +54,8 @@ python homitranslate.py serve
 ```
 
 مرورگر روی `http://127.0.0.1:8765` باز می‌شود (اگر پورت مشغول باشد پورت آزاد بعدی). گزینه‌ها: `--port 8765`، `--no-browser`.
+
+> **اگر خطای `git is not recognized`، `Cannot find path ...\HomiTranslate` یا `can't open file ...\homitranslate.py` گرفتید:** Git نصب نبوده و دستورها از پوشه‌ی اشتباه (مثلاً `C:\WINDOWS\system32`) اجرا شده‌اند. یا از روش ۱ (exe) استفاده کنید، یا روش ۲ (ZIP) را انجام دهید و ترمینال را داخل همان پوشه‌ای باز کنید که `homitranslate.py` در آن است. جزئیات و همه‌ی خطاهای رایج در [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md).
 
 ### خط فرمان
 
@@ -161,8 +167,10 @@ python homitranslate.py pull gemma3:12b
 python -m unittest discover -s tests
 ```
 
-تست‌ها از مترجم ساختگی و سرورهای ساختگی استفاده می‌کنند و هیچ API واقعی صدا زده نمی‌شود (83 تست).
+تست‌ها از مترجم ساختگی و سرورهای ساختگی استفاده می‌کنند و هیچ API واقعی صدا زده نمی‌شود (84 تست).
 
+- [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md) — راهنمای کامل اجرا و رفع خطاهای ویندوز (فارسی + خلاصه‌ی انگلیسی)
+- [`docs/AUTHOR.md`](docs/AUTHOR.md) — سازنده، سایت‌ها و محصولات
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — معماری، ماژول‌ها، ذخیره‌سازی، API
 - [`docs/OPEN_SOURCE_RESEARCH.md`](docs/OPEN_SOURCE_RESEARCH.md) — بررسی ۲۴ پروژه‌ی متن‌باز و سیاست لایسنس
 - [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) — مدل امنیتی و محدودیت‌ها
@@ -170,6 +178,16 @@ python -m unittest discover -s tests
 - [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) — نقشه‌ی راه
 - [`docs/IMPLEMENTATION_PROGRESS.md`](docs/IMPLEMENTATION_PROGRESS.md) — گزارش پیشرفت و موارد تأییدنشده
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md)
+
+## سازنده و محصولات
+
+HomiTranslate Studio ساخته‌ی **امیر همایون اسمعیلی** (امیر همایون اسماعیلی) است — برنامه‌نویس و مهندس نرم‌افزار: اپلیکیشن دسکتاپ، اندروید و وب، طراحی بازی و سئوی فنی. کارت «سازنده و محصولات» با همین پیوندها در صفحه‌ی **راهنما**ی خود برنامه هم هست.
+
+- **سایت‌ها:** [سایت شخصی](https://amirhomayoun.ir/) · [همه‌ی پروژه‌ها](https://amirhomayoun.ir/projects/) · [GitHub](https://github.com/amir2139) · [تلگرام](https://t.me/Amir_Homayoun75)
+- **پلتفرم‌ها و برنامه‌ها:** [قلم برتر](https://ghalambartar.com/) · [قلم کلاس](https://class.ghalambartar.com/) · [هومی گپ](https://homigap.ghalambartar.com/) · [دفتر معلم](https://daftar.ghalambartar.com/) · [هومی‌ای‌پی‌کا](https://homiapk.ghalambartar.com/) · [هومی‌اپتیمایزر](https://homioptimizer.ghalambartar.com/) · [هومی نت](https://amirhomayoun.ir/projects/hominet/)
+- **ابزارهای متن‌باز:** HomiTranslate · [HomiKey](https://amir2139.github.io/HomiKey/) · [HomiShaper](https://amir2139.github.io/HomiShaper/) · [HomiSub](https://amir2139.github.io/HomiSub/) · [HomiInvoice](https://amir2139.github.io/HomiInvoice/) · [HomiBank](https://amir2139.github.io/HomiBank/) · [HomiSort](https://amirhomayoun.ir/projects/homisort/) · [HomiPing](https://amirhomayoun.ir/projects/homiping/) · [HomiCaption](https://github.com/amir2139/HomiCaption)
+
+فهرست کامل با توضیح هر محصول: [`docs/AUTHOR.md`](docs/AUTHOR.md)
 
 لایسنس: MIT
 
@@ -208,7 +226,11 @@ Real captures from the running app with a demo project (Chromium); see the Persi
 
 ## Install & run
 
-Python 3.9+ only.
+Three ways to run it — full step-by-step Windows guide and troubleshooting: [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md).
+
+1. **`HomiTranslate.exe` (easiest, no Python or Git needed)** — download it from the [latest release](https://github.com/amir2139/HomiTranslate/releases/latest), put it in a writable folder such as `D:\HomiTranslate`, and double-click it. A console window opens the app at `http://127.0.0.1:8765/` in your browser. Keep the console open while using it; close it (or Ctrl+C) to stop. The exe is unsigned, so SmartScreen may ask for **More info → Run anyway**. Settings and projects are stored next to the exe.
+2. **ZIP download (no Git)** — on GitHub click **Code → Download ZIP**, extract it, install Python 3.9+ from python.org with **"Add python.exe to PATH"** checked, then double-click `Start-HomiTranslate.bat` (or run `python homitranslate.py serve` / `py -3 homitranslate.py serve` in that folder).
+3. **Git clone** — if you have Git:
 
 ```bash
 git clone https://github.com/amir2139/HomiTranslate.git
@@ -216,7 +238,9 @@ cd HomiTranslate
 python homitranslate.py serve
 ```
 
-The browser opens at `http://127.0.0.1:8765` (next free port if busy). Options: `--port 8765`, `--no-browser`. See the Persian section for CLI examples (`project`, `detect`, `scan`, `tools`, `fonts`, `persian`, `apk`, `tm`, and the legacy single-file commands).
+The browser opens at `http://127.0.0.1:8765` (next free port if busy). Options: `--port 8765`, `--no-browser`.
+
+> **If you see `git is not recognized`, `Cannot find path ...\HomiTranslate` or `can't open file ...\homitranslate.py`:** Git was not installed and the commands ran from the wrong folder (for example `C:\WINDOWS\system32`). Use option 1 (exe), or download the ZIP (option 2) and open the terminal inside the extracted folder that contains `homitranslate.py`. All common errors are covered in [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md). See the Persian section for CLI examples (`project`, `detect`, `scan`, `tools`, `fonts`, `persian`, `apk`, `tm`, and the legacy single-file commands).
 
 ## Translation methods
 
@@ -250,6 +274,16 @@ Modifying the files of **online games** can get your **account banned**. This to
 python -m unittest discover -s tests
 ```
 
-Tests use fake translators/servers; no real API is called (83 tests). Documentation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/OPEN_SOURCE_RESEARCH.md`](docs/OPEN_SOURCE_RESEARCH.md), [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md), [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.md), [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md), [`docs/IMPLEMENTATION_PROGRESS.md`](docs/IMPLEMENTATION_PROGRESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`CHANGELOG.md`](CHANGELOG.md).
+Tests use fake translators/servers; no real API is called (84 tests). Documentation: [`docs/RUNNING_GUIDE.md`](docs/RUNNING_GUIDE.md), [`docs/AUTHOR.md`](docs/AUTHOR.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/OPEN_SOURCE_RESEARCH.md`](docs/OPEN_SOURCE_RESEARCH.md), [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md), [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.md), [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md), [`docs/IMPLEMENTATION_PROGRESS.md`](docs/IMPLEMENTATION_PROGRESS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`CHANGELOG.md`](CHANGELOG.md).
+
+## Author & products
+
+HomiTranslate Studio is built by **Amir Homayoun Esmaeili** (امیر همایون اسمعیلی), a programmer and software engineer working on desktop, Android and web apps, game design and technical SEO. The same links appear in the app's **Help** page under "Author & products".
+
+- **Sites:** [personal site](https://amirhomayoun.ir/) · [all projects](https://amirhomayoun.ir/projects/) · [GitHub](https://github.com/amir2139) · [Telegram](https://t.me/Amir_Homayoun75)
+- **Platforms & apps:** [Ghalam Bartar](https://ghalambartar.com/) · [Qalam Class](https://class.ghalambartar.com/) · [HomiGAP](https://homigap.ghalambartar.com/) · [Daftar-e Moallem](https://daftar.ghalambartar.com/) · [HomiAPK](https://homiapk.ghalambartar.com/) · [HomiOptimizer](https://homioptimizer.ghalambartar.com/) · [HomiNET](https://amirhomayoun.ir/projects/hominet/)
+- **Open-source tools:** HomiTranslate · [HomiKey](https://amir2139.github.io/HomiKey/) · [HomiShaper](https://amir2139.github.io/HomiShaper/) · [HomiSub](https://amir2139.github.io/HomiSub/) · [HomiInvoice](https://amir2139.github.io/HomiInvoice/) · [HomiBank](https://amir2139.github.io/HomiBank/) · [HomiSort](https://amirhomayoun.ir/projects/homisort/) · [HomiPing](https://amirhomayoun.ir/projects/homiping/) · [HomiCaption](https://github.com/amir2139/HomiCaption)
+
+Full product table with descriptions: [`docs/AUTHOR.md`](docs/AUTHOR.md).
 
 License: MIT

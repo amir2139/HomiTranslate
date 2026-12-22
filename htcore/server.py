@@ -34,7 +34,7 @@ from .store import Cache, open_project
 from . import formats
 from .tm import TranslationMemory
 
-UI_DIR = Path(__file__).with_name("ui")
+UI_DIR = config.BUNDLE_DIR / "htcore" / "ui"
 UI_PATH = UI_DIR / "index.html"
 ASSETS = {
     "app.css": "text/css; charset=utf-8",

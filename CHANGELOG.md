@@ -41,10 +41,19 @@ Persian/font/OCR studios, Android inspection, patch tooling and documentation.
   `tm`, `detect`, `scan`, `tools`, `fonts`, `persian`, `apk`.
 - **Documentation**: `docs/OPEN_SOURCE_RESEARCH.md` (24 projects), `ARCHITECTURE.md`,
   `SECURITY_MODEL.md`, `FEATURE_MATRIX.md`, `IMPLEMENTATION_ROADMAP.md`,
-  `IMPLEMENTATION_PROGRESS.md`, bilingual README, real screenshots in `docs/screenshots/`.
+  `IMPLEMENTATION_PROGRESS.md`, `RUNNING_GUIDE.md` (Windows run & troubleshooting),
+  `AUTHOR.md` (author, sites and products), bilingual README, real screenshots in
+  `docs/screenshots/`.
+- **Author & products**: «سازنده و محصولات» card in the Help page with verified links to the
+  author's site, project hub, GitHub, Telegram and products; sidebar footer link.
+- **Windows packaging**: `HomiTranslate.spec`, `packaging/version_info.txt`, icon in
+  `assets/HomiTranslate.ico`, `scripts/build_exe.ps1` (isolated build venv) producing the
+  standalone one-file `dist/HomiTranslate.exe`; frozen-aware paths keep `config.local.json` and
+  `.homitranslate` next to the exe while loading UI assets from the bundle.
+- **Source launcher**: `Start-HomiTranslate.bat` (double-click, checks Python and working folder).
 - **Community/CI**: `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`,
   issue/PR templates, GitHub Actions CI workflow.
-- **Tests**: 83 automated tests (`tests/test_studio_core.py`, `tests/test_studio_tools.py`,
+- **Tests**: 84 automated tests (`tests/test_studio_core.py`, `tests/test_studio_tools.py`,
   `tests/test_studio_server.py`, `tests/test_studio_ui.py` plus legacy suites).
 
 ### Changed
@@ -70,7 +79,8 @@ Persian/font/OCR studios, Android inspection, patch tooling and documentation.
   fake tool output).
 - Binary engine formats (Unity AssetBundle, Unreal `.locres`/`.pak`, Godot `.pck`) are not
   implemented.
-- No installer/packaging yet; run from source with Python 3.9+.
+- No installer or code-signed build yet; use the standalone one-file `HomiTranslate.exe` from
+  Releases (unsigned) or run from source with Python 3.9+.
 
 ## [0.1.0] — earlier
 

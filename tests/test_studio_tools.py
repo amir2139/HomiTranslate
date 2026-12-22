@@ -11,6 +11,7 @@ import unittest
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -215,6 +216,25 @@ class ConfigTests(unittest.TestCase):
             o = config.load(old)
             self.assertEqual(o["ollama"]["model"], "gemma3:12b")
             self.assertEqual(o["profile"], "natural")
+
+    def test_frozen_paths_use_exe_folder_and_bundle(self):
+        exe = Path(tempfile.gettempdir()) / "HomiTranslate" / "HomiTranslate.exe"
+        mei = exe.parent / "mei"
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.object(sys, "_MEIPASS", str(mei), create=True), \
+                mock.patch.object(sys, "executable", str(exe)):
+            self.assertTrue(config.is_frozen())
+            self.assertEqual(config.app_dir(), exe.resolve().parent)
+            self.assertEqual(config.bundle_dir(), mei)
+        with mock.patch.object(sys, "frozen", False, create=True):
+            self.assertFalse(config.is_frozen())
+            self.assertEqual(config.app_dir(), ROOT)
+            self.assertEqual(config.bundle_dir(), ROOT)
+        with mock.patch.object(config, "APP_DIR", exe.parent):
+            ws = config.workspace({"studio": {"workspace": ".homitranslate"}})
+            self.assertEqual(ws, exe.parent / ".homitranslate")
+            abs_ws = Path(tempfile.gettempdir()) / "abs-ws"
+            self.assertEqual(config.workspace({"studio": {"workspace": str(abs_ws)}}), abs_ws)
 
 
 class StubHandler(BaseHTTPRequestHandler):

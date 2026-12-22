@@ -7,6 +7,31 @@
     ["ita", "Italian"], ["rus", "Russian"], ["tur", "Turkish"], ["jpn", "Japanese"], ["kor", "Korean"], ["chi_sim", "Chinese (simplified)"],
     ["por", "Portuguese"], ["nld", "Dutch"], ["pol", "Polish"], ["ukr", "Ukrainian"], ["ces", "Czech"], ["swe", "Swedish"]];
 
+  // Official products and websites of the author (see docs/AUTHOR.md).
+  var AUTHOR_LINKS = [
+    ["https://amirhomayoun.ir/", "سایت شخصی", "Personal site"],
+    ["https://amirhomayoun.ir/projects/", "همه محصولات", "All projects"],
+    ["https://github.com/amir2139", "GitHub", "GitHub"],
+    ["https://t.me/Amir_Homayoun75", "تلگرام", "Telegram"]
+  ];
+  var AUTHOR_PRODUCTS = [
+    ["قلم برتر", "Ghalam Bartar", "https://ghalambartar.com/"],
+    ["قلم کلاس", "Qalam Class", "https://class.ghalambartar.com/"],
+    ["هومی گپ", "HomiGAP", "https://homigap.ghalambartar.com/"],
+    ["دفتر معلم", "Daftar-e Moallem", "https://daftar.ghalambartar.com/"],
+    ["هومی‌ای‌پی‌کا", "HomiAPK", "https://homiapk.ghalambartar.com/"],
+    ["هومی‌اپتیمایزر", "HomiOptimizer", "https://homioptimizer.ghalambartar.com/"],
+    ["هومی نت", "HomiNET", "https://amirhomayoun.ir/projects/hominet/"],
+    ["هومی‌ترنسلیت", "HomiTranslate", "https://amirhomayoun.ir/projects/homitranslate/"],
+    ["هومی‌کی", "HomiKey", "https://amir2139.github.io/HomiKey/"],
+    ["هومی‌شیپر", "HomiShaper", "https://amir2139.github.io/HomiShaper/"],
+    ["هومی‌ساب", "HomiSub", "https://amir2139.github.io/HomiSub/"],
+    ["هومی‌اینویس", "HomiInvoice", "https://amir2139.github.io/HomiInvoice/"],
+    ["هومی‌بانک", "HomiBank", "https://amir2139.github.io/HomiBank/"],
+    ["هومی‌سورت", "HomiSort", "https://amirhomayoun.ir/projects/homisort/"],
+    ["هومی‌پینگ", "HomiPing", "https://amirhomayoun.ir/projects/homiping/"]
+  ];
+
   // ================================================================== providers & settings page
   HT.pages.providers = async function (view) {
     var boot = await HT.refreshBoot();
@@ -321,8 +346,19 @@
       '<div class="card"><div class="card-title">' + icon("info", 18) + esc(L("درباره", "About")) + "</div>" +
       '<dl class="kv"><dt>' + esc(L("نسخه", "Version")) + "</dt><dd>" + esc((S.boot && S.boot.version) || "-") + "</dd>" +
       "<dt>" + esc(L("فضای کاری", "Workspace")) + '</dt><dd class="mono ltr break">' + esc((S.boot && S.boot.workspace) || "-") + "</dd>" +
+      "<dt>" + esc(L("سازنده", "Author")) + '</dt><dd>Amir Homayoun Esmaeili · <a class="ltr" href="https://amirhomayoun.ir/" target="_blank" rel="noopener">amirhomayoun.ir</a></dd>' +
       "<dt>" + esc(L("مجوز", "License")) + "</dt><dd>MIT</dd></dl>" +
       '<div class="note mt-sm small">' + esc(L("HomiTranslate Studio یک پروژه متن‌باز MIT است. ابزارهای خارجی اختیاری مجوز خودشان را دارند و همراه برنامه توزیع نمی‌شوند.", "HomiTranslate Studio is an MIT open-source project. Optional external tools keep their own licenses and are not bundled.")) + "</div></div>" +
+
+      '<div class="card"><div class="card-title">' + icon("globe", 18) + esc(L("سازنده و محصولات", "Author & products")) + "</div>" +
+      '<div class="small muted">' + esc(L("HomiTranslate Studio ساخته‌ی امیر همایون اسمعیلی است؛ برنامه‌نویس و مهندس نرم‌افزار (اپ دسکتاپ، اندروید، وب، بازی و سئو).", "HomiTranslate Studio is built by Amir Homayoun Esmaeili, a software engineer building desktop, Android and web apps, games and SEO.")) + "</div>" +
+      '<div class="row wrap gap-sm mt-sm">' +
+      AUTHOR_LINKS.map(function (x) { return '<a class="btn sm" href="' + x[0] + '" target="_blank" rel="noopener">' + esc(L(x[1], x[2])) + "</a>"; }).join("") +
+      "</div>" +
+      '<div class="tiny faint mt-sm">' + esc(L("سایر محصولات و سایت‌ها:", "Other products & sites:")) + "</div>" +
+      '<div class="row wrap gap-sm mt-sm">' +
+      AUTHOR_PRODUCTS.map(function (x) { return '<a class="btn ghost sm" href="' + x[2] + '" target="_blank" rel="noopener">' + esc(L(x[0], x[1])) + "</a>"; }).join("") +
+      "</div></div>" +
       "</div></div>";
   };
 })();

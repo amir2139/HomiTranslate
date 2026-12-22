@@ -2,9 +2,9 @@
 
 - **Date:** 2026-12-22
 - **Version:** 0.2.0
-- **Branch:** `feat/studio-v2` (based on `e869044`; not pushed)
+- **Branch:** `feat/studio-v2` (based on `e869044`)
 - **Test command:** `python -m unittest discover -s tests`
-- **Test result:** **83 tests passed** (0 failures, 0 errors) in ~17 s
+- **Test result:** **84 tests passed** (0 failures, 0 errors) in ~17 s
 - **UI smoke test:** all 16 routes rendered in Chromium with **0 console errors**; real screenshots
   saved under `docs/screenshots/`.
 
@@ -13,7 +13,8 @@
 ### Core library (`htcore/`)
 
 - `pathsafe.py` — safe joins, atomic writes, zip extraction limits.
-- `config.py` — defaults, atomic save, secret redaction, workspace path.
+- `config.py` — defaults, atomic save, secret redaction, workspace path, frozen-exe aware
+  `app_dir()`/`bundle_dir()` (user data beside the exe, read-only UI from `_MEIPASS`).
 - `store.py` — legacy cache/project with in-place cache scope migration.
 - `engine.py` — batching, prompts, placeholder protection, retries, cache scope, pause/stop.
 - `backends.py` / `providers.py` / `profiles.py` — Ollama, llama.cpp/OpenAI-compatible, Argos,
@@ -81,7 +82,8 @@
 | OCR with real Tesseract | Implemented but unverified | Tesseract was not installed in the test environment; wrapper tested with fake tool output. |
 | APK decode/rebuild/sign with real apktool | Implemented but unverified | Wrappers unit-tested with fake tools; not run on a real APK. |
 | Binary engine formats (Unity/Unreal/Godot) | Planned | Not implemented. |
-| Packaging/installer | Planned | Run from source with Python 3.9+. |
+| Standalone Windows exe (one-file PyInstaller build) | Implemented and tested | `dist/HomiTranslate.exe` (built 2026-12-22, unsigned) launched from a separate folder: `serve --no-browser --port 8799` served `/`, `/assets/core.js`, `/assets/pages-system.js` (200) and created config/workspace beside the exe via the Studio API. |
+| Installer / code signing | Planned | No `.msi`/installer and no Authenticode signature yet. |
 
 ## Notes and known issues
 
@@ -100,4 +102,4 @@
 
 1. Real-model evaluation and prompt tuning (M5).
 2. Real APK + Tesseract validation.
-3. Packaging (M6) and binary engine format research (M7).
+3. Installer/code signing (M6 follow-up) and binary engine format research (M7).

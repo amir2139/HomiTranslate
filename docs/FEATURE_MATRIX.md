@@ -79,6 +79,8 @@ Last updated: 2026-12-22, version 0.2.0, branch `feat/studio-v2`.
 | Tools status page (detect optional tools + versions) | Implemented and tested | Never installs anything. |
 | Providers & settings page (test provider, list models, save config) | Implemented and tested | Secrets redacted; empty key keeps saved key. |
 | Help page with honest feature status | Implemented and tested | Mirrors this matrix. |
+| Author & products card (Help page, sidebar link) | Implemented and tested | Links open in a new tab; no external assets or scripts are loaded. |
+| Standalone Windows exe (`HomiTranslate.exe`, one-file) | Implemented and tested | Unsigned PyInstaller build from `HomiTranslate.spec`; smoke-tested from a separate folder; config and workspace are stored beside the exe. No installer yet. |
 | Legacy single-file CLI/API (`translate`, `manual`, `export`, `glossary`, ...) | Implemented and tested | Kept for compatibility. |
 
 ## CLI
@@ -97,5 +99,5 @@ Last updated: 2026-12-22, version 0.2.0, branch `feat/studio-v2`.
 - Binary engine formats (Unity/Unreal/Godot) — **planned**.
 - Real APK decode/rebuild/sign end-to-end test with `apktool` — **unverified**.
 - Real Tesseract Persian OCR evaluation — **unverified**.
-- Packaging (installer/portable build) — **planned**; currently run from source with Python 3.9+.
+- Installer and code signing — **planned**; a one-file unsigned `HomiTranslate.exe` is available from Releases, and the app still runs from source with Python 3.9+.
 - Multi-user/server mode — **unsupported** by design.

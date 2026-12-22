@@ -5,11 +5,37 @@ keys are preserved. Saving is atomic.
 """
 import copy
 import json
+import sys
 from pathlib import Path
 
 from .pathsafe import atomic_write_text
 
-APP_DIR = Path(__file__).resolve().parent.parent
+
+def is_frozen():
+    """True when running from a PyInstaller executable."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def app_dir():
+    """Folder for user data (config.local.json, .homitranslate, output).
+
+    In a packaged one-file exe this is the folder containing the exe, not the temporary
+    extraction directory, so settings and projects survive between runs.
+    """
+    if is_frozen():
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+def bundle_dir():
+    """Folder containing bundled read-only resources (the UI files)."""
+    if is_frozen():
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    return Path(__file__).resolve().parent.parent
+
+
+APP_DIR = app_dir()
+BUNDLE_DIR = bundle_dir()
 CONFIG_PATH = APP_DIR / "config.local.json"
 DEFAULTS = {
     "backend": "ollama",          # ollama | llamacpp | openai | argos | mock

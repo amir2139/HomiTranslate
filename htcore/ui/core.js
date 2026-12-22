@@ -375,7 +375,8 @@
     });
     html += '<div class="sidebar-foot"><div class="ws" title="' + esc((S.boot && S.boot.workspace) || "") + '">' +
       esc((S.boot && S.boot.workspace) || "") + '</div><div>v' + esc((S.boot && S.boot.version) || "") + " · " +
-      esc(HT.L("بدون تلمتری", "No telemetry")) + "</div></div>";
+      esc(HT.L("بدون تلمتری", "No telemetry")) + '</div><div><a href="https://amirhomayoun.ir/" target="_blank" rel="noopener" style="color:inherit">' +
+      esc(HT.L("ساخته امیر همایون", "By Amir Homayoun")) + "</a></div></div>";
     el.innerHTML = html;
     el.querySelectorAll("[data-nav]").forEach(function (b) {
       b.addEventListener("click", function () { HT.navigate(b.getAttribute("data-nav")); closeSidebar(); });
