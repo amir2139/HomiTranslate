@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="ht-token" content="{{TOKEN}}">
+  <meta name="color-scheme" content="dark light">
+  <title>HomiTranslate Studio</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation"></aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="view" id="view" tabindex="-1">
+        <div class="loading"><span class="spinner"></span></div>
+      </main>
+    </div>
+  </div>
+  <div id="jobbar" class="jobbar" hidden></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toasts" aria-live="polite"></div>
+  <noscript><p style="padding:2rem;color:#fff">HomiTranslate Studio needs JavaScript to run.</p></noscript>
+  <script src="/assets/core.js"></script>
+  <script src="/assets/pages-home.js"></script>
+  <script src="/assets/pages-editor.js"></script>
+  <script src="/assets/pages-qa.js"></script>
+  <script src="/assets/pages-tools.js"></script>
+  <script src="/assets/pages-system.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

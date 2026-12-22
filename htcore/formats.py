@@ -1,10 +1,28 @@
-"""Readers/writers that keep the original file structure and only swap the text."""
+"""Readers/writers that keep the original file structure and only swap the text.
+
+Every adapter follows the same contract:
+
+    load_xxx(text, enc, **opt) -> Doc
+
+A ``Doc`` exposes ``entries`` (the source strings, index == line id), ``render(trans)``
+(returns bytes) and ``info`` (adapter specific metadata shown in the UI). Adapters never
+touch the input file: the caller decides where the rendered bytes go.
+
+Adding an adapter means: write a loader, add it to ``LOADERS``/``EXT`` and to ``ADAPTERS``
+with honest metadata (platform, verified status, limitations).
+"""
 import copy
 import csv
 import io
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
+
+ANDROID_NS = "http://schemas.android.com/apk/res/android"
+TOOLS_NS = "http://schemas.android.com/tools"
+ET.register_namespace("android", ANDROID_NS)
+ET.register_namespace("tools", TOOLS_NS)
 
 
 class Doc:
@@ -42,6 +60,25 @@ def _nl(text):
 
 
 # ---------------------------------------------------------------- JSON
+def _json_options(text):
+    m = re.search(r"\n([ \t]+)\S", text)
+    indent = m.group(1) if m else None
+    compact = "\n" not in text.strip()
+    ascii_ = "\\u" in text
+    trailing = text.endswith("\n")
+    return indent, compact, ascii_, trailing
+
+
+def _json_dump(data, text):
+    indent, compact, ascii_, trailing = _json_options(text)
+    kw = {"ensure_ascii": ascii_}
+    if indent is not None:
+        kw["indent"] = indent
+    elif compact:
+        kw["separators"] = (",", ":")
+    return json.dumps(data, **kw) + ("\n" if trailing else "")
+
+
 def load_json(text, enc, **opt):
     data = json.loads(text)
     entries, paths = [], []
@@ -58,11 +95,6 @@ def load_json(text, enc, **opt):
             paths.append(path)
 
     walk(data, [])
-    m = re.search(r"\n([ \t]+)\S", text)
-    indent = m.group(1) if m else None
-    compact = "\n" not in text.strip()
-    ascii_ = "\\u" in text
-    trailing = text.endswith("\n")
 
     def render(trans):
         d = copy.deepcopy(data)
@@ -72,15 +104,136 @@ def load_json(text, enc, **opt):
             for k in p[:-1]:
                 node = node[k]
             node[p[-1]] = tr
-        kw = {"ensure_ascii": ascii_}
-        if indent is not None:
-            kw["indent"] = indent
-        elif compact:
-            kw["separators"] = (",", ":")
-        out = json.dumps(d, **kw)
-        return out + ("\n" if trailing else "")
+        return _json_dump(d, text)
 
     return Doc("json", entries, render, enc)
+
+
+# ---------------------------------------------------------------- RPG Maker MV/MZ
+# Only real display text is translated. Asset references (faceName, battlerName, ...) are
+# never touched: translating them breaks the game.
+_RPG_TEXT_KEYS = {
+    "name", "description", "nickname", "profile", "message1", "message2", "message3", "message4",
+    "gameTitle", "currencyUnit", "noteText",
+}
+_RPG_TEXT_COMMANDS = {401, 405, 320, 324, 325, 101}
+_RPG_SKIP_KEYS = {
+    "faceName", "characterName", "battlerName", "parallaxName", "battleback1Name", "battleback2Name",
+    "title1Name", "title2Name", "windowSkinName", "titleBgm", "battleBgm", "victoryMe", "defeatMe",
+    "gameoverMe", "sounds", "animation1Name", "animation2Name", "note", "tilesetNames",
+    "switches", "variables", "encryptionKey", "advanced", "menuCommands", "titleCommandWindow",
+}
+
+
+def load_rpgmaker(text, enc, **opt):
+    """RPG Maker MV/MZ data JSON: whitelisted fields + Show Text / Show Choices commands."""
+    data = json.loads(text)
+    entries, setters = [], []
+
+    def add(node, key, value):
+        if isinstance(value, str) and value.strip():
+            entries.append(value)
+            setters.append((node, key))
+
+    def walk(node, ctx=""):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in _RPG_SKIP_KEYS or (ctx == "event" and k == "name"):
+                    continue
+                if k in _RPG_TEXT_KEYS and isinstance(v, str):
+                    add(node, k, v)
+                    continue
+                if k == "terms" and isinstance(v, dict):
+                    for kk, vv in v.items():
+                        if isinstance(vv, str):
+                            add(v, kk, vv)
+                        elif isinstance(vv, list):
+                            for i, s in enumerate(vv):
+                                if isinstance(s, str):
+                                    entries.append(s)
+                                    setters.append((vv, i))
+                    continue
+                if k == "list" and isinstance(v, list):
+                    for cmd in v:
+                        if not isinstance(cmd, dict):
+                            continue
+                        code, params = cmd.get("code"), cmd.get("parameters")
+                        if not isinstance(params, list) or not params:
+                            continue
+                        if code in _RPG_TEXT_COMMANDS and isinstance(params[0], str):
+                            add(params, 0, params[0])
+                        elif code == 102 and isinstance(params[0], list):
+                            for i, s in enumerate(params[0]):
+                                if isinstance(s, str):
+                                    entries.append(s)
+                                    setters.append((params[0], i))
+                        elif code == 402 and len(params) > 1 and isinstance(params[1], str):
+                            add(params, 1, params[1])
+                    continue
+                if k == "events" and isinstance(v, list):
+                    walk(v, "event")
+                    continue
+                walk(v, ctx)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, ctx)
+
+    walk(data)
+
+    def render(trans):
+        d = copy.deepcopy(data)
+        # Re-walk the copy in exactly the same order to find the same nodes.
+        found = []
+
+        def collect(node, ctx=""):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    if k in _RPG_SKIP_KEYS or (ctx == "event" and k == "name"):
+                        continue
+                    if k in _RPG_TEXT_KEYS and isinstance(v, str):
+                        found.append((node, k))
+                        continue
+                    if k == "terms" and isinstance(v, dict):
+                        for kk, vv in v.items():
+                            if isinstance(vv, str):
+                                found.append((v, kk))
+                            elif isinstance(vv, list):
+                                for i, s in enumerate(vv):
+                                    if isinstance(s, str):
+                                        found.append((vv, i))
+                        continue
+                    if k == "list" and isinstance(v, list):
+                        for cmd in v:
+                            if not isinstance(cmd, dict):
+                                continue
+                            code, params = cmd.get("code"), cmd.get("parameters")
+                            if not isinstance(params, list) or not params:
+                                continue
+                            if code in _RPG_TEXT_COMMANDS and isinstance(params[0], str):
+                                found.append((params, 0))
+                            elif code == 102 and isinstance(params[0], list):
+                                for i, s in enumerate(params[0]):
+                                    if isinstance(s, str):
+                                        found.append((params[0], i))
+                            elif code == 402 and len(params) > 1 and isinstance(params[1], str):
+                                found.append((params, 1))
+                        continue
+                    if k == "events" and isinstance(v, list):
+                        collect(v, "event")
+                        continue
+                    collect(v, ctx)
+            elif isinstance(node, list):
+                for v in node:
+                    collect(v, ctx)
+
+        collect(d)
+        for i, tr in trans.items():
+            if i < len(found):
+                node, key = found[i]
+                node[key] = tr
+        return _json_dump(d, text)
+
+    return Doc("rpgmaker", entries, render, enc, {"adapter": "rpgmaker", "fields": len(entries)})
 
 
 # ---------------------------------------------------------------- CSV
@@ -183,7 +336,7 @@ def _po_quote(text, nl):
 def load_po(text, enc, **opt):
     nl = _nl(text)
     lines = text.splitlines()
-    fields = []  # dict(kw, idx, start, end, value)
+    fields = []
     cur = None
     for i, ln in enumerate(lines):
         s = ln.strip()
@@ -198,7 +351,7 @@ def load_po(text, enc, **opt):
             cur["end"] = i
         else:
             cur = None
-    pos = []  # grouped entries
+    pos = []
     ent = None
     for f in fields:
         if f["kw"] == "msgctxt":
@@ -213,7 +366,7 @@ def load_po(text, enc, **opt):
             ent["plural"] = f
         elif f["kw"] == "msgstr" and ent:
             ent["str"].append(f)
-    entries, targets = [], []  # targets[i] = msgstr field to replace
+    entries, targets = [], []
     for e in pos:
         if not e["id"] or not e["id"]["value"].strip():
             continue
@@ -312,9 +465,191 @@ def load_kv(text, enc, **opt):
     return Doc("kv", entries, render, enc)
 
 
-LOADERS = {"json": load_json, "csv": load_csv, "po": load_po, "txt": load_txt, "kv": load_kv}
+# ---------------------------------------------------------------- Android resources (res/values*/strings.xml)
+def _android_inner(el):
+    """Text content of a resource element, including inline markup such as <b>..</b>."""
+    if len(el) == 0:
+        return el.text or ""
+    import html as _html
+    raw = (el.text or "") + "".join(ET.tostring(c, encoding="unicode") for c in list(el))
+    return _html.unescape(raw)
+
+
+def _android_set_inner(el, value):
+    """Replace a resource element's content. Inline markup stays markup, bare & is escaped."""
+    for c in list(el):
+        el.remove(c)
+    if "<" in value or "&" in value:
+        frag = re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", value)
+        try:
+            holder = ET.fromstring("<x>%s</x>" % frag)
+        except ET.ParseError:
+            el.text = value
+            return
+        el.text = holder.text
+        for c in list(holder):
+            el.append(c)
+    else:
+        el.text = value
+
+
+def load_android_xml(text, enc, **opt):
+    """Android string resources: <string>, <string-array>, <plurals>. Keys are never touched."""
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
+    try:
+        root = ET.fromstring(text, parser=parser)
+    except ET.ParseError as e:
+        raise ValueError("invalid Android XML: %s" % e)
+    if root.tag != "resources":
+        raise ValueError("not an Android resources file (root element is <%s>)" % root.tag)
+    decl = re.match(r"\s*(<\?xml[^>]*\?>)", text)
+    targets = []          # (path tuple, kind)
+    entries = []
+
+    def record(path, el):
+        # Android values XML uses a plain translatable="false" attribute; accept the namespaced form too.
+        if el.get("translatable") == "false" or el.get("{%s}translatable" % ANDROID_NS) == "false":
+            return
+        val = _android_inner(el)
+        if val.strip():
+            entries.append(val)
+            targets.append(path)
+
+    for ci, el in enumerate(list(root)):
+        if el.tag == "string":
+            record((ci,), el)
+        elif el.tag in ("string-array", "plurals"):
+            for ii, item in enumerate(list(el)):
+                if item.tag == "item":
+                    record((ci, ii), item)
+    locale = ""
+    m = re.search(r"values-([A-Za-z0-9+\-_]+)", str(opt.get("source_path", "")))
+    if m:
+        locale = m.group(1)
+
+    def render(trans):
+        d = copy.deepcopy(root)
+        for i, tr in trans.items():
+            path = targets[i]
+            node = d
+            for idx in path:
+                node = list(node)[idx]
+            _android_set_inner(node, tr)
+        body = ET.tostring(d, encoding="unicode")
+        head = (decl.group(1) + "\n") if decl else ""
+        return head + body + ("\n" if text.endswith("\n") else "")
+
+    return Doc("xml", entries, render, enc,
+               {"adapter": "android_xml", "locale": locale, "resources": len(entries)})
+
+
+# ---------------------------------------------------------------- Ren'Py translation files (game/tl/<lang>/*.rpy)
+_RPY_STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def _rpy_unescape(s):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}
+                  .get(m.group(1), "\\" + m.group(1)), s)
+
+
+def _rpy_escape(s):
+    return (s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+             .replace("\r", "").replace("\t", "\\t"))
+
+
+def load_renpy_tl(text, enc, **opt):
+    """Ren'Py generated translation file: translate the ``new`` values and say/menu lines.
+
+    Generation of tl files stays with the official SDK (``renpy <project> translate <lang>``);
+    this adapter edits files that already exist, which is the documented modding workflow.
+    """
+    lines = text.splitlines(keepends=True)
+    entries, slots = [], []      # slots: (line index, prefix, suffix, kind)
+    in_strings = False
+    pending_old = None
+    for i, raw in enumerate(lines):
+        body = raw.rstrip("\r\n")
+        eol = raw[len(body):]
+        s = body.strip()
+        if not s or s.startswith("#"):
+            continue
+        if re.match(r"^translate\s+\S+\s+\S+\s*:", s):
+            in_strings = bool(re.match(r"^translate\s+\S+\s+strings\s*:", s))
+            continue
+        m = re.match(r"^(\s*old\s+)(\"(?:[^\"\\]|\\.)*\")(\s*)$", body)
+        if m and in_strings:
+            pending_old = (i, m.group(1), _rpy_unescape(m.group(2)[1:-1]), eol)
+            continue
+        m = re.match(r"^(\s*new\s+)(\"(?:[^\"\\]|\\.)*\")(\s*)$", body)
+        if m and pending_old:
+            src_i, prefix, src, _ = pending_old
+            if src.strip():
+                entries.append(src)
+                slots.append((i, m.group(1), m.group(3) + eol, "new"))
+            pending_old = None
+            continue
+        if in_strings:
+            continue
+        # say / menu statement inside a dialogue translation block: replace the quoted text
+        if re.match(r"^\s*(translate|label|init|python|define|default|style|screen|image|transform|"
+                    r"show|hide|scene|play|stop|queue|with|return|jump|call|if|elif|else|while|menu)\b", body):
+            continue
+        m = re.match(r'^(\s*(?:[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*\s+)?)("(?:[^"\\]|\\.)*")(.*)$', body)
+        if m:
+            src = _rpy_unescape(m.group(2)[1:-1])
+            if src.strip():
+                entries.append(src)
+                slots.append((i, m.group(1), m.group(3) + eol, "say"))
+
+    def render(trans):
+        out = list(lines)
+        for i, tr in trans.items():
+            n, prefix, suffix, _kind = slots[i]
+            out[n] = prefix + '"%s"' % _rpy_escape(tr) + suffix
+        return "".join(out)
+
+    return Doc("renpy", entries, render, enc,
+               {"adapter": "renpy_tl", "slots": len(slots)})
+
+
+# ---------------------------------------------------------------- registry
+LOADERS = {"json": load_json, "rpgmaker": load_rpgmaker, "csv": load_csv, "po": load_po,
+           "txt": load_txt, "kv": load_kv, "xml": load_android_xml, "renpy": load_renpy_tl}
+
 EXT = {".json": "json", ".csv": "csv", ".tsv": "csv", ".po": "po", ".pot": "po", ".txt": "txt",
-       ".ini": "kv", ".kv": "kv", ".properties": "kv", ".lang": "kv", ".cfg": "kv"}
+       ".ini": "kv", ".kv": "kv", ".properties": "kv", ".lang": "kv", ".cfg": "kv",
+       ".xml": "xml", ".rpy": "renpy"}
+
+# Honest metadata used by the UI, docs and the compatibility matrix.
+ADAPTERS = {
+    "json": {"title": "JSON (nested, string values)", "ext": [".json"], "platform": "any",
+             "verified": True, "roundtrip": "structure preserved",
+             "notes": "All string values are translated. Use the RPG Maker adapter for game data files."},
+    "rpgmaker": {"title": "RPG Maker MV/MZ data JSON", "ext": [".json"], "platform": "windows",
+                 "verified": True, "roundtrip": "structure preserved",
+                 "notes": "Only display text fields and Show Text/Choices commands; asset names are never touched."},
+    "csv": {"title": "CSV / TSV", "ext": [".csv", ".tsv"], "platform": "any", "verified": True,
+            "roundtrip": "columns preserved",
+            "notes": "Pick the source column; the destination column is created when missing. Godot CSV works."},
+    "po": {"title": "gettext PO/POT", "ext": [".po", ".pot"], "platform": "any", "verified": True,
+           "roundtrip": "comments and plurals preserved",
+           "notes": "Compile to .mo with msgfmt after translating."},
+    "txt": {"title": "Plain text (line by line)", "ext": [".txt"], "platform": "any", "verified": True,
+            "roundtrip": "line order preserved", "notes": "One translatable string per line."},
+    "kv": {"title": "key=value (XUnity.AutoTranslator, .ini, .properties)", "ext": [".ini", ".kv", ".properties", ".lang", ".cfg"],
+           "platform": "any", "verified": True, "roundtrip": "keys and comments preserved",
+           "notes": "Empty values fall back to the key as the source string."},
+    "xml": {"title": "Android string resources (res/values*/strings.xml)", "ext": [".xml"], "platform": "android",
+            "verified": True, "roundtrip": "XML valid, keys/attributes preserved",
+            "notes": "Supports strings, string-array and plurals. Raw APK resources are binary: decode with apktool first."},
+    "renpy": {"title": "Ren'Py translation files (game/tl/<lang>/*.rpy)", "ext": [".rpy"], "platform": "windows",
+              "verified": True, "roundtrip": "only quoted text changes",
+              "notes": "Run the official 'renpy <project> translate <lang>' first, then translate the tl files."},
+}
+
+
+def describe_adapters():
+    return [dict(id=k, **v) for k, v in ADAPTERS.items()]
 
 
 def detect_format(path):
@@ -328,6 +663,9 @@ def load(path, data=None, fmt=None, **opt):
     if fmt not in LOADERS:
         raise ValueError("unknown format: %s" % fmt)
     text, enc = decode(data)
-    if Path(path).suffix.lower() == ".tsv" and "delimiter" not in opt:
+    suffix = Path(path).suffix.lower()
+    if suffix == ".tsv" and "delimiter" not in opt:
         opt["delimiter"] = "\t"
+    if fmt in ("xml", "renpy"):
+        opt.setdefault("source_path", str(path))
     return LOADERS[fmt](text, enc, **opt)

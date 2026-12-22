@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an improvement or a new capability
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - Format adapter (new file format)
+        - Game engine support
+        - Translation provider / prompt quality
+        - Studio UI / UX
+        - Persian / RTL / fonts / OCR
+        - Android APK
+        - Patch / export tooling
+        - CLI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: Project constraints
+      options:
+        - label: This request can be built with the Python standard library only (or as an optional user-installed external tool).
+          required: true
+        - label: This does not require bundling GPL/AGPL code, proprietary assets, or DRM/anti-cheat bypass.
+          required: true
+        - label: This does not require telemetry, cloud accounts or exposing the local server beyond 127.0.0.1.
+          required: true

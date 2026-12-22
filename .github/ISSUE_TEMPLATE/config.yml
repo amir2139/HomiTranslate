@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/amir2139/HomiTranslate/security/advisories/new
+    about: Please report security issues privately, not as public issues. See SECURITY.md.
+  - name: Usage and documentation
+    url: https://github.com/amir2139/HomiTranslate#readme
+    about: Read the README and docs/ before opening an issue.

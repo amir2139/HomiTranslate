@@ -1,9 +1,18 @@
 {
   "backend": "ollama",
   "target": "fa",
+  "source": "auto",
+  "profile": "natural",
   "batch": 30,
   "context": 3,
   "shape": false,
-  "ollama": { "url": "http://127.0.0.1:11434", "model": "gemma3:12b" },
-  "openai": { "base_url": "https://api.deepseek.com", "api_key": "", "model": "deepseek-chat", "proxy": "" }
+  "temperature": 0.2,
+  "timeout": 600,
+  "retries": 3,
+  "ollama": { "url": "http://127.0.0.1:11434", "model": "gemma3:12b", "num_ctx": 8192 },
+  "llamacpp": { "base_url": "http://127.0.0.1:8080/v1", "model": "", "api_key": "" },
+  "openai": { "base_url": "https://api.deepseek.com", "api_key": "", "model": "deepseek-chat", "proxy": "" },
+  "argos": { "from_code": "en" },
+  "studio": { "ui_lang": "fa", "theme": "dark", "workspace": ".homitranslate" },
+  "ocr": { "lang": "eng", "psm": 6 }
 }

@@ -1,11 +1,23 @@
-"""sqlite storage: global translation cache + per-file project (resume support)."""
+"""sqlite storage: global translation cache + per-file project (resume support).
+
+Schema notes
+------------
+The translation cache used to be keyed by (source hash, target language). That made a
+model change silently reuse translations produced by another model. The cache now stores a
+`scope` (provider + model + profile + glossary fingerprint) and keeps old rows under the
+`legacy` scope so no user data is lost. Migration happens in place, once, and is safe to
+re-run.
+"""
 import hashlib
 import json
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 from . import formats
+
+SCHEMA_VERSION = 2
 
 
 class _DB:
@@ -14,6 +26,8 @@ class _DB:
         self.lock = threading.RLock()
         self.cx = sqlite3.connect(str(path), check_same_thread=False)
         self.cx.row_factory = sqlite3.Row
+        self.cx.execute("PRAGMA journal_mode=WAL")
+        self.cx.execute("PRAGMA foreign_keys=ON")
 
     def run(self, sql, args=()):
         with self.lock:
@@ -34,6 +48,10 @@ class _DB:
         r = self.all(sql, args)
         return r[0] if r else None
 
+    def columns(self, table):
+        with self.lock:
+            return [r[1] for r in self.cx.execute("PRAGMA table_info(%s)" % table).fetchall()]
+
     def close(self):
         with self.lock:
             self.cx.close()
@@ -43,29 +61,65 @@ def _h(text):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
+def fingerprint(*parts):
+    """Stable short fingerprint for cache scopes (provider/model/profile/glossary)."""
+    raw = json.dumps(parts, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
 class Cache(_DB):
-    """Same source line + same target language is never translated twice."""
+    """Source line + target language + scope. Scope keeps models/glossaries apart."""
 
     def __init__(self, path):
         super().__init__(path)
-        self.run("CREATE TABLE IF NOT EXISTS cache(h TEXT, lang TEXT, tr TEXT, PRIMARY KEY(h, lang))")
+        self._migrate()
 
-    def get(self, src, lang):
-        r = self.one("SELECT tr FROM cache WHERE h=? AND lang=?", (_h(src), lang))
+    def _migrate(self):
+        cols = self.columns("cache")
+        if cols and "scope" not in cols:
+            self.run("ALTER TABLE cache RENAME TO cache_legacy")
+            cols = []
+        self.run("""CREATE TABLE IF NOT EXISTS cache(
+                        h TEXT NOT NULL, lang TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'legacy',
+                        tr TEXT NOT NULL, provider TEXT, model TEXT, created_at REAL,
+                        PRIMARY KEY(h, lang, scope))""")
+        if cols == [] and self.one("SELECT name FROM sqlite_master WHERE type='table' AND name='cache_legacy'"):
+            self.run("""INSERT OR IGNORE INTO cache(h, lang, scope, tr, provider, model, created_at)
+                        SELECT h, lang, 'legacy', tr, NULL, NULL, ? FROM cache_legacy""", (time.time(),))
+            self.run("DROP TABLE cache_legacy")
+
+    def get(self, src, lang, scope="legacy"):
+        r = self.one("SELECT tr FROM cache WHERE h=? AND lang=? AND scope=?", (_h(src), lang, scope))
         return r["tr"] if r else None
 
-    def put(self, src, lang, tr):
-        self.run("INSERT OR REPLACE INTO cache VALUES(?,?,?)", (_h(src), lang, tr))
+    def put(self, src, lang, tr, scope="legacy", provider=None, model=None):
+        self.run("INSERT OR REPLACE INTO cache VALUES(?,?,?,?,?,?,?)",
+                 (_h(src), lang, scope, tr, provider, model, time.time()))
+
+    def stats(self):
+        out = {"total": 0, "scopes": []}
+        for r in self.all("SELECT scope, COUNT(*) c FROM cache GROUP BY scope ORDER BY c DESC"):
+            out["total"] += r["c"]
+            out["scopes"].append({"scope": r["scope"], "entries": r["c"]})
+        return out
+
+    def clear(self, scope=None):
+        if scope:
+            self.run("DELETE FROM cache WHERE scope=?", (scope,))
+        else:
+            self.run("DELETE FROM cache")
 
 
 class Project(_DB):
-    """status: pending | done | edited | skip | flagged"""
+    """status: pending | done | edited | skip | flagged | review | approved"""
 
     def __init__(self, path):
         super().__init__(path)
         self.run("CREATE TABLE IF NOT EXISTS lines(id INTEGER PRIMARY KEY, src TEXT, tr TEXT, status TEXT, note TEXT)")
         self.run("CREATE TABLE IF NOT EXISTS glossary(term TEXT PRIMARY KEY, tr TEXT, count INTEGER, user INTEGER DEFAULT 0)")
         self.run("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)")
+        if "note" not in self.columns("lines"):
+            self.run("ALTER TABLE lines ADD COLUMN note TEXT DEFAULT ''")
 
     def meta(self, k, default=None):
         r = self.one("SELECT v FROM meta WHERE k=?", (k,))
@@ -80,7 +134,8 @@ class Project(_DB):
         self.many("INSERT INTO lines VALUES(?,?,NULL,'pending','')", list(enumerate(entries)))
 
     def counts(self):
-        out = {"total": 0, "pending": 0, "done": 0, "edited": 0, "skip": 0, "flagged": 0}
+        out = {"total": 0, "pending": 0, "done": 0, "edited": 0, "skip": 0, "flagged": 0,
+               "review": 0, "approved": 0}
         for r in self.all("SELECT status, COUNT(*) c FROM lines GROUP BY status"):
             out[r["status"]] = r["c"]
             out["total"] += r["c"]
@@ -108,8 +163,9 @@ class Project(_DB):
 
     def page(self, flt="all", q="", offset=0, limit=100):
         where, args = [], []
-        if flt in ("flagged", "pending", "edited"):
-            where.append("status='%s'" % flt)
+        if flt in ("flagged", "pending", "edited", "review", "approved", "done", "skip"):
+            where.append("status=?")
+            args.append(flt)
         if q:
             where.append("(src LIKE ? OR tr LIKE ?)")
             args += ["%" + q + "%"] * 2
@@ -120,7 +176,7 @@ class Project(_DB):
 
     def translations(self):
         return {r["id"]: r["tr"] for r in self.all(
-            "SELECT id, tr FROM lines WHERE status IN ('done','edited') AND tr IS NOT NULL")}
+            "SELECT id, tr FROM lines WHERE status IN ('done','edited','review','approved') AND tr IS NOT NULL")}
 
     # glossary
     def gl_all(self):

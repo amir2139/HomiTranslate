@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a reproducible problem in HomiTranslate Studio
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do **not** include API keys, `config.local.json` contents,
+        or copyrighted game files you are not allowed to share.
+  - type: input
+    id: version
+    attributes:
+      label: HomiTranslate version
+      placeholder: "0.2.0 (visible on the Help page or with `python homitranslate.py --help`)"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and Python version
+      placeholder: "Windows 11, Python 3.12.10"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Studio UI
+        - Local server / API
+        - Translation engine / provider
+        - Editor / TM / glossary / QA
+        - Export / patch
+        - Persian / fonts / OCR
+        - Android APK
+        - CLI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / error text
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context (sample file format, provider, optional tools installed)
+      placeholder: "Format: csv / po / renpy / ...; Provider: ollama / openai / manual / mock; Tools: apktool 2.x, tesseract 5.x"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md privately).
+          required: true

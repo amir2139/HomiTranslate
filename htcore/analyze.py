@@ -36,6 +36,11 @@ GUIDES = {
         "fa": "فایل PO/POT استاندارد gettext است؛ مستقیم قابل ترجمه است و بعد از ترجمه با msgfmt به .mo تبدیل می‌شود.",
         "en": "A standard gettext PO/POT file; translate directly, then compile to .mo with msgfmt.",
     },
+    "android": {
+        "name": "Android resources",
+        "fa": "منابع اندروید (res/values*/strings.xml): فایل XML را مستقیم ترجمه کنید. برای بازی کامل، APK را با apktool به یک پوشه‌ی جداگانه دیکد کنید، فایل‌های strings.xml را وارد کنید، بعد از ترجمه پچ را روی همان پوشه اعمال و APK را بازسازی کنید. APK خروجی باید با کلید خودتان امضا شود.",
+        "en": "Android resources (res/values*/strings.xml): translate the XML directly. For a whole game, decode the APK to a separate folder with apktool, import the strings.xml files, apply the patch to the decoded copy and rebuild. The rebuilt APK must be signed with your own keystore.",
+    },
     "generic": {
         "name": "Unknown",
         "fa": "موتور بازی از ساختار فایل مشخص نشد. اگر فایل را از خود بازی درآورده‌اید، همین‌طور ترجمه می‌شود؛ فقط مطمئن شوید ساختار فایل را بعد از ترجمه به همان ابزار استخراج برمی‌گردانید.",
@@ -55,7 +60,9 @@ def guess_engine(path, text, entries, fmt):
     sample = text[:200000]
     if fmt == "po":
         return "gettext", "high"
-    if name.endswith(".rpy") or re.search(r'^\s*old\s+".*"\s*\n\s*new\s+"', sample, re.M):
+    if fmt == "xml":
+        return "android", "high"
+    if name.endswith(".rpy") or fmt == "renpy" or re.search(r'^\s*old\s+".*"\s*\n\s*new\s+"', sample, re.M):
         return "renpy", "high"
     if fmt == "json":
         if re.search(r'"code"\s*:\s*(101|401|102|402|105|405)', sample) or re.search(r'"(gameTitle|currencyUnit)"', sample) \
